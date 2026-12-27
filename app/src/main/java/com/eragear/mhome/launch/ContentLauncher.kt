@@ -21,12 +21,14 @@ class ContentLauncher(private val context: Context) {
         listOfNotNull(intentUri, appLinkUri).any { uri -> parse(uri, packageName)?.let(::start) == true } ||
             (app != null && openApp(app))
 
-    fun openApp(app: LaunchableApp): Boolean = start(
-        Intent(Intent.ACTION_MAIN)
-            .addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER)
-            .setComponent(app.component)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED),
-    )
+    fun openApp(app: LaunchableApp): Boolean = app.component?.let { component ->
+        start(
+            Intent(Intent.ACTION_MAIN)
+                .addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER)
+                .setComponent(component)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED),
+        )
+    } ?: false
 
     /** Any installed app store (CATEGORY_APP_MARKET), not a specific one. */
     fun openStore(): Boolean = start(

@@ -1,10 +1,14 @@
 package com.eragear.mhome.ui.home
 
+import com.eragear.mhome.data.apps.LaunchableApp
 import com.eragear.mhome.data.tv.ChannelRow
 import com.eragear.mhome.data.tv.PreviewChannel
 import com.eragear.mhome.data.tv.PreviewProgram
 import com.eragear.mhome.data.tv.WatchNextProgram
+import com.eragear.mhome.data.youtube.YouTubeWatchRules
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** Row order, hidden rows and row keys (HomeContent.rows; docs/design/design-language.md, "Rows"). */
@@ -125,5 +129,50 @@ class HomeRowsTest {
         val twin = channel(11, "tube", "Âm nhạc")
         val c = content().copy(channelRows = listOf(picks, music, twin))
         assertEquals(listOf("ch:tube/name:Âm nhạc", "ch:tube/name:Âm nhạc#11"), c.contentRows.map { it.key }.filter { "Âm" in it })
+    }
+
+    @Test
+    fun `hiding the apps row removes it completely and showing restores it in position`() {
+        val hidden = content(hidden = setOf(HomeContent.AppsKey))
+        assertEquals(
+            listOf("ch:tube/name:Đề xuất cho bạn", "continue", "ch:tube/name:Âm nhạc", "ch:shows/name:Chương trình nổi bật", "footer"),
+            hidden.keys,
+        )
+        val restored = hidden.copy(hiddenRows = emptySet())
+        assertEquals(
+            listOf("ch:tube/name:Đề xuất cho bạn", "apps", "continue", "ch:tube/name:Âm nhạc", "ch:shows/name:Chương trình nổi bật", "footer"),
+            restored.keys,
+        )
+    }
+
+    @Test
+    fun `hiding all channels leaves continue watching and apps intact`() {
+        val base = content()
+        val hidden = base.copy(hiddenRows = base.channelKeys)
+        assertTrue(hidden.allChannelsHidden)
+        assertEquals(listOf("continue", "apps", "footer"), hidden.keys)
+    }
+
+    @Test
+    fun `toggling youtube shortcuts off removes shortcut cards while keeping watch next`() {
+        val ytApp = LaunchableApp(
+            packageName = YouTubeWatchRules.PackageName,
+            label = "YouTube",
+        )
+        val withShortcuts = HomeContent(
+            listingsGranted = true,
+            apps = listOf(ytApp),
+            continueWatching = watching,
+            channelRows = emptyList(),
+            inputs = emptyList(),
+            tvProviderError = null,
+            showYouTubeShortcuts = true,
+        )
+        val contWith = withShortcuts.contentRows.first { it.key == HomeContent.ContinueKey }
+        assertTrue(contWith.items.any { it is HomeItem.Shortcut })
+
+        val withoutShortcuts = withShortcuts.copy(showYouTubeShortcuts = false)
+        val contWithout = withoutShortcuts.contentRows.first { it.key == HomeContent.ContinueKey }
+        assertFalse(contWithout.items.any { it is HomeItem.Shortcut })
     }
 }

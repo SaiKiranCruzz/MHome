@@ -43,6 +43,7 @@ import com.eragear.mhome.data.inputs.TvInput
 import com.eragear.mhome.ui.theme.HomeColors
 import kotlinx.coroutines.delay
 import java.util.Calendar
+import java.util.Locale
 
 enum class HomeTab { Home, Apps }
 
@@ -68,14 +69,14 @@ fun TopNav(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             NavPill {
-                NavIconButton(HomeIcons.Search, "Tìm kiếm", onSearch)
-                NavTab("Màn hình chính", tab == HomeTab.Home, homeTab) { onTab(HomeTab.Home) }
-                NavTab("Ứng dụng", tab == HomeTab.Apps, appsTab) { onTab(HomeTab.Apps) }
+                NavIconButton(HomeIcons.Search, "Search", onSearch)
+                NavTab("Home", tab == HomeTab.Home, homeTab) { onTab(HomeTab.Home) }
+                NavTab("Apps", tab == HomeTab.Apps, appsTab) { onTab(HomeTab.Apps) }
             }
             Spacer(Modifier.width(13.dp))
             NavPill {
-                NavIconButton(HomeIcons.Input, "Nguồn vào", onInputs)
-                NavIconButton(HomeIcons.Settings, "Cài đặt", onSettings)
+                NavIconButton(HomeIcons.Input, "Inputs", onInputs)
+                NavIconButton(HomeIcons.Settings, "Settings", onSettings)
             }
         }
         Clock(Modifier.align(Alignment.CenterEnd).padding(end = HomeLayout.ClockEnd))
@@ -169,12 +170,12 @@ private fun Clock(modifier: Modifier) {
     }
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
-            "%02d:%02d".format(now.get(Calendar.HOUR_OF_DAY), now.get(Calendar.MINUTE)),
+            "%02d:%02d".format(Locale.US, now.get(Calendar.HOUR_OF_DAY), now.get(Calendar.MINUTE)),
             fontSize = 19.sp,
             color = HomeColors.TextSecondary,
         )
         Box(Modifier.size(2.dp, 18.dp).background(HomeColors.TextTertiary))
-        Text("MHome", fontSize = 19.sp, fontWeight = FontWeight.Medium, color = HomeColors.TextSecondary)
+        Text("Home", fontSize = 19.sp, fontWeight = FontWeight.Medium, color = HomeColors.TextSecondary)
     }
 }
 
@@ -185,9 +186,9 @@ fun InputPicker(inputs: List<TvInput>, onPick: (TvInput) -> Unit, onDismiss: () 
         val first = remember { FocusRequester() }
         Box(Modifier.fillMaxSize().background(HomeColors.Background)) {
             Column(Modifier.padding(start = 126.dp, top = 124.dp).width(300.dp)) {
-                Text("Nguồn vào", fontSize = 34.sp, color = HomeColors.TextPrimary)
+                Text("Inputs", fontSize = 34.sp, color = HomeColors.TextPrimary)
                 Text(
-                    if (inputs.isEmpty()) "TV này không báo nguồn vào nào." else "Chọn thiết bị cắm vào TV để chuyển sang.",
+                    if (inputs.isEmpty()) "This TV hasn't reported any inputs." else "Choose an input connected to your TV.",
                     modifier = Modifier.padding(top = 12.dp),
                     fontSize = 15.sp,
                     color = HomeColors.TextSecondary,
@@ -199,7 +200,7 @@ fun InputPicker(inputs: List<TvInput>, onPick: (TvInput) -> Unit, onDismiss: () 
             ) {
                 inputs.forEachIndexed { i, input ->
                     PillButton(
-                        text = if (input.connected) input.label else "${input.label} · Chưa cắm",
+                        text = if (input.connected) input.label else "${input.label} · Not connected",
                         onClick = { onPick(input) },
                         modifier = Modifier.fillMaxWidth().then(if (i == 0) Modifier.focusRequester(first) else Modifier),
                         height = 52.dp,

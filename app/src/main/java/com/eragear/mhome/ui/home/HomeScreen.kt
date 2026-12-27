@@ -60,6 +60,10 @@ interface HomeActions {
     fun moveApp(app: LaunchableApp, delta: Int)
     fun moveRow(key: String, delta: Int)
     fun setRowHidden(key: String, hidden: Boolean)
+    fun setRowsHidden(keys: Set<String>, hidden: Boolean)
+    fun setShowYouTubeContinue(enabled: Boolean)
+    fun setShowYouTubeShortcuts(enabled: Boolean)
+    fun appVersionName(): String
     fun setButtonMapping(keyCode: Int, label: String, targetPackage: String)
     fun removeButtonMapping(keyCode: Int)
     fun openAccessibilitySettings()
@@ -97,6 +101,7 @@ fun HomeScreen(viewModel: HomeViewModel, actions: HomeActions) {
     var menuApp by remember { mutableStateOf<LaunchableApp?>(null) }
     var menuRow by remember { mutableStateOf<HomeRow?>(null) }
     var showCustomize by remember { mutableStateOf(false) }
+    var showSettings by remember { mutableStateOf(false) }
     var showButtonRemap by remember { mutableStateOf(false) }
     var showInputs by remember { mutableStateOf(false) }
     var immersive by remember { mutableStateOf<HeroModel?>(null) }
@@ -292,6 +297,7 @@ fun HomeScreen(viewModel: HomeViewModel, actions: HomeActions) {
             menuApp = null
             menuRow = null
             showCustomize = false
+            showSettings = false
             showButtonRemap = false
             showInputs = false
             slideIndex = 0
@@ -306,7 +312,7 @@ fun HomeScreen(viewModel: HomeViewModel, actions: HomeActions) {
     LaunchedEffect(content != null) { if (content != null) goHome() }
     // Again near the old spot if the focused row went away.
     val focusLost = zone == Zone.Rows && tab == HomeTab.Home && content != null && rowIndex < 0 &&
-        menuRow == null && !showCustomize && !showButtonRemap
+        menuRow == null && !showCustomize && !showSettings && !showButtonRemap
     LaunchedEffect(focusLost) {
         if (!focusLost) return@LaunchedEffect
         if (rows.isEmpty()) focusSoon(heroCta) else focusRow(lastRowIndex[0].coerceIn(0, rows.lastIndex))
@@ -500,7 +506,7 @@ fun HomeScreen(viewModel: HomeViewModel, actions: HomeActions) {
             onTab = { tab = it },
             onSearch = actions::openSearch,
             onInputs = { showInputs = true },
-            onSettings = actions::openSettings,
+            onSettings = { showSettings = true },
             modifier = Modifier
                 .onFocusChanged { if (it.hasFocus) zone = Zone.Nav }
                 .drawWithContent { if (navAlpha.value > 0.002f) drawContent() }
@@ -519,6 +525,9 @@ fun HomeScreen(viewModel: HomeViewModel, actions: HomeActions) {
                     menuApp = null
                     when (action) {
                         AppMenuAction.Move -> {
+                            if (HomeContent.AppsKey in content?.hiddenRows.orEmpty()) {
+                                actions.setRowHidden(HomeContent.AppsKey, hidden = false)
+                            }
                             tab = HomeTab.Home
                             moving = app.packageName
                             focusItem(HomeItem.App(app).key)
@@ -552,12 +561,37 @@ fun HomeScreen(viewModel: HomeViewModel, actions: HomeActions) {
 
         if (showCustomize && content != null) {
             CustomizeRowsPanel(
-                rows = content.contentRows,
-                hidden = content.hiddenRows,
-                onToggle = { row -> actions.setRowHidden(row.key, hidden = row.key !in content.hiddenRows) },
+                content = content,
+                onToggleRow = { key, hidden -> actions.setRowHidden(key, hidden) },
+                onToggleAllChannels = { hidden -> actions.setRowsHidden(content.channelKeys, hidden) },
+                onToggleYouTubeContinue = actions::setShowYouTubeContinue,
+                onToggleYouTubeShortcuts = actions::setShowYouTubeShortcuts,
                 onMove = { row, delta -> actions.moveRow(row.key, delta) },
-                canMove = content::canMoveRow,
                 onDismiss = { showCustomize = false },
+            )
+        }
+
+        if (showSettings && content != null) {
+            SettingsPanel(
+                content = content,
+                appVersion = remember { actions.appVersionName() },
+                onOpenCustomize = {
+                    showSettings = false
+                    showCustomize = true
+                },
+                onToggleRow = { key, hidden -> actions.setRowHidden(key, hidden) },
+                onToggleAllChannels = { hidden -> actions.setRowsHidden(content.channelKeys, hidden) },
+                onToggleYouTubeContinue = actions::setShowYouTubeContinue,
+                onToggleYouTubeShortcuts = actions::setShowYouTubeShortcuts,
+                onOpenButtonRemap = {
+                    showSettings = false
+                    showButtonRemap = true
+                },
+                onOpenDeviceSettings = {
+                    showSettings = false
+                    actions.openSettings()
+                },
+                onDismiss = { showSettings = false },
             )
         }
 

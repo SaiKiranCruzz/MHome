@@ -15,14 +15,14 @@ import androidx.core.graphics.drawable.toBitmap
 data class LaunchableApp(
     val packageName: String,
     val label: String,
-    val component: ComponentName,
+    val component: ComponentName? = null,
     /** The 16:9 TV banner the app ships, sized for an app card. Null when the app has none. */
-    val banner: Bitmap?,
+    val banner: Bitmap? = null,
     /**
      * Square, unmasked icon for the round app tiles: adaptive icons are drawn edge to edge so the
      * UI's circle crop shows the app's own background (docs/design/design-language.md, "Apps row").
      */
-    val icon: Bitmap?,
+    val icon: Bitmap? = null,
 )
 
 /**

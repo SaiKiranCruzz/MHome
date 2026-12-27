@@ -34,7 +34,7 @@ object Hero {
         title = program.title,
         meta = Format.meta(program.type, program.shortDescription, program.durationMs),
         description = Format.description(program.longDescription, program.shortDescription),
-        cta = "Xem trên $appLabel",
+        cta = "Watch on $appLabel",
         backdrop = TvArt.backdrop(program.art),
     )
 
@@ -49,7 +49,7 @@ object Hero {
             Format.remaining(program.positionMs, program.durationMs),
         ),
         description = Format.description(program.longDescription, program.shortDescription),
-        cta = "Xem tiếp trên $appLabel",
+        cta = "Resume on $appLabel",
         backdrop = TvArt.backdrop(program.art),
     )
 
@@ -60,7 +60,7 @@ object Hero {
         title = item.title,
         meta = listOf(item.subtitle),
         description = null,
-        cta = "Mở trên $appLabel",
+        cta = "Open in $appLabel",
         backdrop = Backdrop.Ambient,
     )
 
@@ -68,35 +68,35 @@ object Hero {
     fun welcome(): HeroModel = HeroModel(
         key = "welcome",
         appPackage = null,
-        provider = "MHome",
-        title = "Màn hình chính của bạn",
+        provider = "Home",
+        title = "Your home screen",
         meta = emptyList(),
-        description = "Kênh và mục Tiếp tục xem của các ứng dụng TV sẽ tự hiện ở đây. " +
-            "Không quảng cáo, không nội dung được tài trợ.",
-        cta = "Thêm ứng dụng",
+        description = "Channels and Continue watching from your TV apps will show up here automatically. " +
+            "No ads, no sponsored content.",
+        cta = "Add apps",
         backdrop = Backdrop.Ambient,
     )
 
     fun grantPermission(): HeroModel = HeroModel(
         key = HomeItem.GrantPermission.key,
         appPackage = null,
-        provider = "MHome",
-        title = "Cho phép đọc kênh",
+        provider = "Home",
+        title = "Allow channel access",
         meta = emptyList(),
-        description = "Cần quyền này để hiện kênh và mục Tiếp tục xem từ các ứng dụng TV. " +
-            "Chưa có quyền thì chỉ hiện ứng dụng.",
-        cta = "Cấp quyền",
+        description = "This permission is needed to show channels and Continue watching from your TV apps. " +
+            "Without it, only apps are shown.",
+        cta = "Grant permission",
         backdrop = Backdrop.Ambient,
     )
 
     fun providerError(message: String): HeroModel = HeroModel(
         key = HomeItem.ProviderError(message).key,
         appPackage = null,
-        provider = "MHome",
-        title = "Không đọc được dữ liệu kênh",
+        provider = "Home",
+        title = "Couldn't load channels",
         meta = emptyList(),
         description = message,
-        cta = "Thử lại",
+        cta = "Retry",
         backdrop = Backdrop.Ambient,
     )
 }
@@ -107,9 +107,9 @@ object Format {
     private const val MaxMetaChars = 32
 
     private val TypeLabels = mapOf(
-        0 to "Phim lẻ", 1 to "Phim bộ", 2 to "Mùa phim", 3 to "Tập phim", 4 to "Video", 5 to "Sự kiện",
-        6 to "Kênh", 7 to "Bài hát", 8 to "Album", 9 to "Nghệ sĩ", 10 to "Danh sách phát", 11 to "Đài",
-        12 to "Trò chơi",
+        0 to "Movie", 1 to "Series", 2 to "Season", 3 to "Episode", 4 to "Video", 5 to "Event",
+        6 to "Channel", 7 to "Track", 8 to "Album", 9 to "Artist", 10 to "Playlist", 11 to "Station",
+        12 to "Game",
     )
 
     fun typeLabel(type: Int?): String? = type?.let(TypeLabels::get)
@@ -123,15 +123,15 @@ object Format {
         return if (h > 0) "%d:%02d:%02d".format(h, m, s) else "%d:%02d".format(m, s)
     }
 
-    /** "Còn 25 phút" or "Còn 1 giờ 6 phút"; null when the app did not report a duration. */
+    /** "25 min left" or "1 hr 6 min left"; null when the app did not report a duration. */
     fun remaining(positionMs: Long, durationMs: Long): String? {
         if (durationMs <= 0) return null
         val minutes = ((durationMs - positionMs).coerceAtLeast(0) + 30_000) / 60_000
         val left = minutes.coerceAtLeast(1)
         return when {
-            left < 60 -> "Còn $left phút"
-            left % 60 == 0L -> "Còn ${left / 60} giờ"
-            else -> "Còn ${left / 60} giờ ${left % 60} phút"
+            left < 60 -> "$left min left"
+            left % 60 == 0L -> "${left / 60} hr left"
+            else -> "${left / 60} hr ${left % 60} min left"
         }
     }
 

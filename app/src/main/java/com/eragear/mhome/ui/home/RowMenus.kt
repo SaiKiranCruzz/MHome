@@ -62,9 +62,9 @@ import kotlinx.coroutines.launch
 
 /** What holding OK on a card offers for its row. */
 enum class RowMenuAction(val label: String) {
-    Move("Di chuyển danh sách"),
-    Hide("Ẩn danh sách này"),
-    Customize("Tùy chỉnh danh sách"),
+    Move("Move row"),
+    Hide("Hide this row"),
+    Customize("Customize rows"),
 }
 
 /**
@@ -75,7 +75,7 @@ enum class RowMenuAction(val label: String) {
 fun RowMenu(row: HomeRow, onAction: (RowMenuAction) -> Unit, onDismiss: () -> Unit) {
     MenuDialog(onDismiss) { first ->
         Column(Modifier.padding(start = 126.dp, top = 124.dp).width(330.dp)) {
-            Text("Danh sách", fontSize = 13.sp, color = HomeColors.TextTertiary)
+            Text("Row", fontSize = 13.sp, color = HomeColors.TextTertiary)
             Text(
                 row.title,
                 modifier = Modifier.padding(top = 8.dp),
@@ -86,7 +86,7 @@ fun RowMenu(row: HomeRow, onAction: (RowMenuAction) -> Unit, onDismiss: () -> Un
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                "${row.items.size} mục",
+                if (row.items.size == 1) "1 item" else "${row.items.size} items",
                 modifier = Modifier.padding(top = 10.dp),
                 fontSize = 13.sp,
                 color = HomeColors.TextSecondary,
@@ -113,19 +113,24 @@ fun RowMenu(row: HomeRow, onAction: (RowMenuAction) -> Unit, onDismiss: () -> Un
 }
 
 /**
- * Every row the user can show, hide or move, in screen order, hidden ones included: OK toggles a
- * row, the arrows beside it swap it with its visible neighbour. The apps row is not listed; it
- * always shows, second.
+ * Every section and row the user can show, hide or move, in screen order, hidden ones included:
+ * OK toggles a row, the arrows beside it swap it with its visible neighbour.
  */
 @Composable
 fun CustomizeRowsPanel(
-    rows: List<HomeRow>,
-    hidden: Set<String>,
-    onToggle: (HomeRow) -> Unit,
+    content: HomeContent,
+    onToggleRow: (String, Boolean) -> Unit,
+    onToggleAllChannels: (Boolean) -> Unit,
+    onToggleYouTubeContinue: (Boolean) -> Unit,
+    onToggleYouTubeShortcuts: (Boolean) -> Unit,
     onMove: (HomeRow, Int) -> Unit,
-    canMove: (String, Int) -> Boolean,
     onDismiss: () -> Unit,
 ) {
+    val rows = content.contentRows
+    val hidden = content.hiddenRows
+    val hasChannels = content.channelKeys.isNotEmpty()
+    val appsHidden = HomeContent.AppsKey in hidden
+    val headerCount = (if (hasChannels) 1 else 0) + 1
     val list = rememberLazyListState()
     val scope = rememberCoroutineScope()
     var focusedRow by remember { mutableStateOf<String?>(null) }
@@ -134,43 +139,70 @@ fun CustomizeRowsPanel(
         val key = focusedRow ?: return@LaunchedEffect
         val index = rows.indexOfFirst { it.key == key }
         if (index < 0) return@LaunchedEffect
+        val listIndex = headerCount + index
         withFrameNanos { }
         val info = list.layoutInfo
-        val seen = info.visibleItemsInfo.firstOrNull { it.index == index }
-        if (seen == null || seen.offset < 0 || seen.offset + seen.size > info.viewportEndOffset) list.animateScrollToItem(index)
+        val seen = info.visibleItemsInfo.firstOrNull { it.index == listIndex }
+        if (seen == null || seen.offset < 0 || seen.offset + seen.size > info.viewportEndOffset) {
+            list.animateScrollToItem(listIndex)
+        }
     }
     MenuDialog(onDismiss) { first ->
         Column(Modifier.padding(start = 126.dp, top = 124.dp).width(310.dp)) {
-            Text("Tùy chỉnh danh sách", fontSize = 26.sp, lineHeight = 32.sp, color = HomeColors.TextPrimary)
+            Text("Customize rows", fontSize = 26.sp, lineHeight = 32.sp, color = HomeColors.TextPrimary)
             Text(
-                "Danh sách bên phải theo đúng thứ tự trên màn hình chính. Mỗi thay đổi được lưu ngay.",
+                "Toggle sections on or off and reorder rows on the home screen. Changes are saved immediately.",
                 modifier = Modifier.padding(top = 14.dp),
                 fontSize = 14.sp,
                 lineHeight = 20.sp,
                 color = HomeColors.TextSecondary,
             )
             Column(Modifier.padding(top = 26.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                KeyHint("OK", text = "Hiện hoặc ẩn danh sách")
-                KeyHint("", arrows = true, text = "Đổi chỗ danh sách")
-                KeyHint("Back", text = "Về màn hình chính")
+                KeyHint("OK", text = "Show or hide row")
+                KeyHint("", arrows = true, text = "Reorder row")
+                KeyHint("Back", text = "Return")
             }
         }
         LazyColumn(
             state = list,
-            modifier = Modifier.padding(start = 500.dp).width(402.dp).fillMaxHeight(),
-            contentPadding = PaddingValues(top = 123.dp, bottom = 40.dp),
+            modifier = Modifier.padding(start = 490.dp).width(422.dp).fillMaxHeight(),
+            contentPadding = PaddingValues(start = 10.dp, end = 10.dp, top = 123.dp, bottom = 48.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            itemsIndexed(rows, key = { _, row -> row.key }) { i, row ->
+            if (hasChannels) {
+                item(key = "all_channels") {
+                    val allHidden = content.allChannelsHidden
+                    val visibleCount = content.channelKeys.count { it !in hidden }
+                    TogglePill(
+                        title = if (allHidden) "Turn on all recommendations" else "Turn off all recommendations",
+                        subtitle = if (allHidden) "All app channels hidden  ·  OK to restore" else "Hide all $visibleCount visible app channel(s)",
+                        checked = null,
+                        onClick = { onToggleAllChannels(!allHidden) },
+                        modifier = Modifier.focusRequester(first).width(PillWidth + ArrowSize * 2 + 24.dp).height(60.dp),
+                    )
+                }
+            }
+            item(key = "row:${HomeContent.AppsKey}") {
+                val req = if (!hasChannels) Modifier.focusRequester(first) else Modifier
+                TogglePill(
+                    title = "Your apps",
+                    subtitle = if (appsHidden) "Hidden  ·  OK to show" else "Shown  ·  OK to hide",
+                    checked = !appsHidden,
+                    dimWhenUnchecked = true,
+                    onClick = { onToggleRow(HomeContent.AppsKey, !appsHidden) },
+                    modifier = req.width(PillWidth + ArrowSize * 2 + 24.dp).height(60.dp),
+                )
+            }
+            itemsIndexed(rows, key = { _, row -> row.key }) { _, row ->
                 val pillFocus = remember { FocusRequester() }
                 val visible = rows.filter { it.key !in hidden }
                 val at = visible.indexOfFirst { it.key == row.key }
                 RowEntry(
                     row = row,
                     hidden = row.key in hidden,
-                    up = canMove(row.key, -1),
-                    down = canMove(row.key, 1),
-                    onToggle = { onToggle(row) },
+                    up = content.canMoveRow(row.key, -1),
+                    down = content.canMoveRow(row.key, 1),
+                    onToggle = { onToggleRow(row.key, row.key !in hidden) },
                     onMove = { delta ->
                         onMove(row, delta)
                         // The last move in a direction disables the arrow under the user's thumb;
@@ -181,9 +213,29 @@ fun CustomizeRowsPanel(
                     modifier = Modifier
                         .animateItem()
                         .onFocusChanged { if (it.hasFocus) focusedRow = row.key },
-                    pill = Modifier
-                        .focusRequester(pillFocus)
-                        .then(if (i == 0) Modifier.focusRequester(first) else Modifier),
+                    pill = Modifier.focusRequester(pillFocus),
+                )
+            }
+            item(key = "yt_continue") {
+                val on = content.showYouTubeContinue
+                TogglePill(
+                    title = "YouTube Continue watching",
+                    subtitle = if (on) "Shown  ·  OK to turn off" else "Hidden  ·  OK to turn on",
+                    checked = on,
+                    dimWhenUnchecked = true,
+                    onClick = { onToggleYouTubeContinue(!on) },
+                    modifier = Modifier.width(PillWidth + ArrowSize * 2 + 24.dp).height(60.dp),
+                )
+            }
+            item(key = "yt_shortcuts") {
+                val on = content.showYouTubeShortcuts
+                TogglePill(
+                    title = "YouTube shortcuts",
+                    subtitle = if (on) "Shown  ·  History & Subscriptions" else "Hidden  ·  OK to turn on",
+                    checked = on,
+                    dimWhenUnchecked = true,
+                    onClick = { onToggleYouTubeShortcuts(!on) },
+                    modifier = Modifier.width(PillWidth + ArrowSize * 2 + 24.dp).height(60.dp),
                 )
             }
         }
@@ -227,50 +279,78 @@ private fun RowEntry(
     pill: Modifier = Modifier,
 ) {
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        PanelButton(
+        TogglePill(
+            title = row.title,
+            subtitle = "",
+            checked = !hidden,
+            dimWhenUnchecked = true,
+            dynamicToggleSubtitle = true,
             onClick = onToggle,
-            cornerRadius = 30.dp,
             modifier = pill.width(PillWidth).height(60.dp),
-        ) { focused, ink ->
-            Row(
-                Modifier.fillMaxSize().padding(start = 24.dp, end = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(Modifier.weight(1f)) {
-                    val shown = if (hidden && !focused) HiddenAlpha else 1f
-                    BasicText(
-                        row.title,
-                        style = LocalTextStyle.current.merge(TextStyle(fontSize = 15.sp, fontWeight = FontWeight.Medium)),
-                        color = { ink().copy(alpha = shown) },
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    // The focused row says what OK will do, so the hint on the left is optional.
-                    val state = when {
-                        hidden && focused -> "Đã ẩn  ·  OK để hiện lại"
-                        hidden -> "Đã ẩn"
-                        focused -> "Đang hiện  ·  OK để ẩn"
-                        else -> "Đang hiện"
+        )
+        Arrow(HomeIcons.ChevronUp, up) { onMove(-1) }
+        Arrow(HomeIcons.ChevronDown, down) { onMove(1) }
+    }
+}
+
+@Composable
+internal fun TogglePill(
+    title: String,
+    subtitle: String,
+    checked: Boolean?,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    dimWhenUnchecked: Boolean = false,
+    dynamicToggleSubtitle: Boolean = false,
+) {
+    PanelButton(
+        onClick = onClick,
+        cornerRadius = 30.dp,
+        modifier = modifier,
+    ) { focused, ink ->
+        Row(
+            Modifier.fillMaxSize().padding(start = 24.dp, end = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                val shown = if (dimWhenUnchecked && checked == false && !focused) HiddenAlpha else 1f
+                BasicText(
+                    title,
+                    style = LocalTextStyle.current.merge(TextStyle(fontSize = 15.sp, fontWeight = FontWeight.Medium)),
+                    color = { ink().copy(alpha = shown) },
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                val sub = if (dynamicToggleSubtitle && checked != null) {
+                    when {
+                        !checked && focused -> "Hidden  ·  OK to show"
+                        !checked -> "Hidden"
+                        focused -> "Shown  ·  OK to hide"
+                        else -> "Shown"
                     }
-                    BasicText(
-                        state,
-                        style = LocalTextStyle.current.merge(TextStyle(fontSize = 12.sp)),
-                        color = { ink().copy(alpha = 0.7f) },
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                } else {
+                    subtitle
                 }
+                BasicText(
+                    sub,
+                    style = LocalTextStyle.current.merge(TextStyle(fontSize = 12.sp)),
+                    color = { ink().copy(alpha = 0.7f) },
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            if (checked != null) {
                 Box(
                     Modifier
                         .padding(start = 12.dp)
                         .size(22.dp)
                         .drawBehind {
                             val c = ink()
-                            if (!hidden) drawCircle(c) else drawCircle(c.copy(alpha = 0.6f), style = Stroke(2.dp.toPx()))
+                            if (checked) drawCircle(c) else drawCircle(c.copy(alpha = 0.6f), style = Stroke(2.dp.toPx()))
                         },
                     contentAlignment = Alignment.Center,
                 ) {
-                    if (!hidden) {
+                    if (checked) {
                         Icon(
                             HomeIcons.Check,
                             contentDescription = null,
@@ -281,8 +361,6 @@ private fun RowEntry(
                 }
             }
         }
-        Arrow(HomeIcons.ChevronUp, up) { onMove(-1) }
-        Arrow(HomeIcons.ChevronDown, down) { onMove(1) }
     }
 }
 
@@ -326,7 +404,7 @@ private fun Arrow(icon: ImageVector, enabled: Boolean, onClick: () -> Unit) {
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun PanelButton(
+internal fun PanelButton(
     onClick: () -> Unit,
     cornerRadius: Dp,
     modifier: Modifier = Modifier,
@@ -374,10 +452,14 @@ private const val HiddenAlpha = 0.55f
 
 /** A full-screen, opaque dialog that puts focus on [content]'s first requester when it opens. */
 @Composable
-private fun MenuDialog(onDismiss: () -> Unit, content: @Composable (first: FocusRequester) -> Unit) {
+internal fun MenuDialog(
+    onDismiss: () -> Unit,
+    focusKey: Any = Unit,
+    content: @Composable (first: FocusRequester) -> Unit,
+) {
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         val first = remember { FocusRequester() }
         Box(Modifier.fillMaxSize().background(HomeColors.Background)) { content(first) }
-        LaunchedEffect(Unit) { runCatching { first.requestFocus() } }
+        LaunchedEffect(focusKey) { runCatching { first.requestFocus() } }
     }
 }

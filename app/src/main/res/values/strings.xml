@@ -1,4 +1,4 @@
 <resources>
-    <string name="app_name">MHome</string>
-    <string name="button_service_description">Gán lại các nút ứng dụng trên điều khiển TV (như Netflix, Prime Video) để mở ứng dụng bạn chọn.</string>
+    <string name="app_name">Home</string>
+    <string name="button_service_description">Remap TV remote app buttons (such as Netflix, Prime Video) to open the app you choose.</string>
 </resources>

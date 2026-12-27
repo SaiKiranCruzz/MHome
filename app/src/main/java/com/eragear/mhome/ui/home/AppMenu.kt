@@ -29,10 +29,10 @@ import com.eragear.mhome.ui.theme.HomeColors
 
 /** What holding OK on an app offers. */
 enum class AppMenuAction(val label: String) {
-    Move("Di chuyển"),
-    Open("Mở"),
-    Store("Xem trong cửa hàng"),
-    Info("Thông tin ứng dụng"),
+    Move("Move"),
+    Open("Open"),
+    Store("View in Store"),
+    Info("App info"),
 }
 
 /**

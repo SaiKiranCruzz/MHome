@@ -21,6 +21,18 @@ class HomePrefs(private val prefs: SharedPreferences) {
 
     fun saveHiddenRows(keys: Set<String>) = save(HiddenRowsKey, keys.sorted())
 
+    fun showYouTubeContinue(): Boolean = prefs.getBoolean(ShowYouTubeContinueKey, true)
+
+    fun saveShowYouTubeContinue(enabled: Boolean) {
+        prefs.edit().putBoolean(ShowYouTubeContinueKey, enabled).apply()
+    }
+
+    fun showYouTubeShortcuts(): Boolean = prefs.getBoolean(ShowYouTubeShortcutsKey, true)
+
+    fun saveShowYouTubeShortcuts(enabled: Boolean) {
+        prefs.edit().putBoolean(ShowYouTubeShortcutsKey, enabled).apply()
+    }
+
     private fun list(key: String): List<String> =
         prefs.getString(key, null)?.split('\n')?.filter { it.isNotBlank() }.orEmpty()
 
@@ -33,5 +45,7 @@ class HomePrefs(private val prefs: SharedPreferences) {
         const val AppOrderKey = "app_order"
         const val RowOrderKey = "row_order"
         const val HiddenRowsKey = "hidden_rows"
+        const val ShowYouTubeContinueKey = "show_youtube_continue"
+        const val ShowYouTubeShortcutsKey = "show_youtube_shortcuts"
     }
 }

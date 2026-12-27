@@ -96,23 +96,23 @@ class HomeActivity : ComponentActivity(), HomeActions {
             HomeItem.GrantPermission -> askForListings(userAction = true).let { true }
             is HomeItem.ProviderError -> viewModel.refresh().let { true }
         }
-        if (!opened) toast("Không mở được nội dung này")
+        if (!opened) toast("Couldn't open this item")
     }
 
     override fun openSettings() {
-        if (!launcher.openSettings()) toast("Không mở được Cài đặt")
+        if (!launcher.openSettings()) toast("Couldn't open Settings")
     }
 
     override fun openSearch() {
-        if (!launcher.openSearch()) toast("Không mở được Tìm kiếm")
+        if (!launcher.openSearch()) toast("Couldn't open Search")
     }
 
     override fun openStorePage(app: LaunchableApp) {
-        if (!launcher.openStorePage(app.packageName)) toast("Không có cửa hàng ứng dụng nào mở được trang này")
+        if (!launcher.openStorePage(app.packageName)) toast("No app store found to open this page")
     }
 
     override fun openAppInfo(app: LaunchableApp) {
-        if (!launcher.openAppInfo(app.packageName)) toast("Không mở được thông tin ứng dụng")
+        if (!launcher.openAppInfo(app.packageName)) toast("Couldn't open app info")
     }
 
     override fun moveApp(app: LaunchableApp, delta: Int) = viewModel.moveApp(app.packageName, delta)
@@ -121,19 +121,28 @@ class HomeActivity : ComponentActivity(), HomeActions {
 
     override fun setRowHidden(key: String, hidden: Boolean) = viewModel.setRowHidden(key, hidden)
 
+    override fun setRowsHidden(keys: Set<String>, hidden: Boolean) = viewModel.setRowsHidden(keys, hidden)
+
+    override fun setShowYouTubeContinue(enabled: Boolean) = viewModel.setShowYouTubeContinue(enabled)
+
+    override fun setShowYouTubeShortcuts(enabled: Boolean) = viewModel.setShowYouTubeShortcuts(enabled)
+
+    override fun appVersionName(): String =
+        runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull().orEmpty().ifBlank { "0.1.1" }
+
     override fun setButtonMapping(keyCode: Int, label: String, targetPackage: String) =
         viewModel.setButtonMapping(keyCode, label, targetPackage)
 
     override fun removeButtonMapping(keyCode: Int) = viewModel.removeButtonMapping(keyCode)
 
     override fun openAccessibilitySettings() {
-        if (!launcher.openAccessibilitySettings()) toast("Không mở được Cài đặt Trợ năng")
+        if (!launcher.openAccessibilitySettings()) toast("Couldn't open Accessibility Settings")
     }
 
     private fun toast(text: String) = Toast.makeText(this, text, Toast.LENGTH_SHORT).show()
 
     override fun openInput(input: TvInput) {
-        if (!launcher.openInput(input.id)) toast("Không chuyển được sang ${input.label}")
+        if (!launcher.openInput(input.id)) toast("Couldn't switch to ${input.label}")
     }
 
     /**

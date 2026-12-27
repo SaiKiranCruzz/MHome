@@ -115,19 +115,53 @@ class HomeViewModel(
         _state.value = HomeUiState.Ready(ready.content.copy(buttonMappings = buttons.current()))
     }
 
-    fun setRowHidden(key: String, hidden: Boolean) {
+    fun setRowHidden(key: String, hidden: Boolean) = setRowsHidden(setOf(key), hidden)
+
+    fun setRowsHidden(keys: Set<String>, hidden: Boolean) {
+        if (keys.isEmpty()) return
         val ready = _state.value as? HomeUiState.Ready ?: return
         val content = ready.content
-        val keys = if (hidden) content.hiddenRows + key else content.hiddenRows - key
-        if (keys == content.hiddenRows) return
-        prefs.saveHiddenRows(keys)
-        _state.value = HomeUiState.Ready(content.copy(hiddenRows = keys))
+        val next = if (hidden) content.hiddenRows + keys else content.hiddenRows - keys
+        if (next == content.hiddenRows) return
+        prefs.saveHiddenRows(next)
+        _state.value = HomeUiState.Ready(content.copy(hiddenRows = next))
+    }
+
+    fun setShowYouTubeContinue(enabled: Boolean) {
+        prefs.saveShowYouTubeContinue(enabled)
+        val ready = _state.value as? HomeUiState.Ready
+        if (ready != null && ready.content.showYouTubeContinue != enabled) {
+            val filtered = if (enabled) {
+                ready.content.continueWatching
+            } else {
+                ready.content.continueWatching.filterNot {
+                    it.packageName == YouTubeWatchRules.PackageName && it.id < 0
+                }
+            }
+            _state.value = HomeUiState.Ready(
+                ready.content.copy(showYouTubeContinue = enabled, continueWatching = filtered),
+            )
+        }
+        refresh()
+    }
+
+    fun setShowYouTubeShortcuts(enabled: Boolean) {
+        prefs.saveShowYouTubeShortcuts(enabled)
+        val ready = _state.value as? HomeUiState.Ready ?: return
+        if (ready.content.showYouTubeShortcuts == enabled) return
+        _state.value = HomeUiState.Ready(ready.content.copy(showYouTubeShortcuts = enabled))
     }
 
     private suspend fun loadParallel(): HomeContent = coroutineScope {
         val appsDeferred = async(Dispatchers.IO) { SavedOrder.arrange(apps.load(), prefs.appOrder()) { it.packageName } }
         val tvDeferred = async(Dispatchers.IO) { runCatching { tvProvider.snapshot() } }
-        val ytDeferred = async(Dispatchers.IO) { runCatching { youtubeWatchNext.load() }.getOrDefault(emptyList()) }
+        val showYtContinue = prefs.showYouTubeContinue()
+        val showYtShortcuts = prefs.showYouTubeShortcuts()
+        val ytDeferred = if (showYtContinue) {
+            async(Dispatchers.IO) { runCatching { youtubeWatchNext.load() }.getOrDefault(emptyList()) }
+        } else {
+            null
+        }
         val inputsDeferred = async(Dispatchers.IO) { cachedInputs ?: inputs.load().also { cachedInputs = it } }
 
         val granted = hasListingsPermission()
@@ -135,7 +169,7 @@ class HomeViewModel(
         val rank = launchable.withIndex().associate { (i, app) -> app.packageName to i }
         val snapshot = tvDeferred.await()
         val nativeWatchNext = snapshot.getOrNull()?.let { TvRows.continueWatching(it, rank.keys) }.orEmpty()
-        val ytWatchNext = if (YouTubeWatchRules.PackageName in rank) ytDeferred.await() else emptyList()
+        val ytWatchNext = if (ytDeferred != null && YouTubeWatchRules.PackageName in rank) ytDeferred.await() else emptyList()
 
         val content = HomeContent(
             listingsGranted = granted,
@@ -148,6 +182,8 @@ class HomeViewModel(
             tvProviderError = snapshot.exceptionOrNull()?.let { "${it::class.simpleName}: ${it.message}" },
             rowOrder = prefs.rowOrder(),
             hiddenRows = prefs.hiddenRows(),
+            showYouTubeContinue = showYtContinue,
+            showYouTubeShortcuts = showYtShortcuts,
             buttonMappings = buttons.current(),
             buttonServiceEnabled = isButtonServiceEnabled(),
         )

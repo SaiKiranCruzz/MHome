@@ -88,12 +88,12 @@ fun ButtonRemapPanel(
             when (val current = step) {
                 RemapStep.List -> {
                     Column(Modifier.padding(start = 126.dp, top = 124.dp).width(350.dp)) {
-                        Text("Gán nút điều khiển", fontSize = 26.sp, lineHeight = 32.sp, color = HomeColors.TextPrimary)
+                        Text("Remap remote buttons", fontSize = 26.sp, lineHeight = 32.sp, color = HomeColors.TextPrimary)
                         Text(
                             if (serviceEnabled) {
-                                "Dịch vụ Trợ năng đang bật.\n\nChọn \"Ghi nhận nút từ điều khiển\" rồi nhấn nút Netflix / Prime Video trên remote để lấy đúng mã phím, hoặc chọn nhanh các nút có sẵn bên phải."
+                                "Accessibility service is enabled.\n\nSelect \"Capture button from remote\" and press Netflix / Prime Video on your remote to detect the key code, or choose a preset on the right."
                             } else {
-                                "Cần bật dịch vụ Trợ năng của MHome để chặn nút Netflix / Prime Video trước khi hệ thống mở app gốc.\n\nMở Cài đặt Trợ năng bên phải hoặc bật qua ADB."
+                                "Home's Accessibility service must be enabled to intercept Netflix / Prime Video before the system opens the default app.\n\nOpen Accessibility Settings on the right or enable via ADB."
                             },
                             modifier = Modifier.padding(top = 14.dp),
                             fontSize = 14.sp,
@@ -124,8 +124,8 @@ fun ButtonRemapPanel(
                             item(key = "enable_a11y") {
                                 val req = if (focusIndex++ == 0) Modifier.focusRequester(first) else Modifier
                                 RemapRow(
-                                    title = "Mở cài đặt Trợ năng",
-                                    subtitle = "Bật MHome để gán nút điều khiển",
+                                    title = "Open Accessibility Settings",
+                                    subtitle = "Enable Home to remap remote buttons",
                                     onClick = onOpenAccessibility,
                                     modifier = req,
                                 )
@@ -135,8 +135,8 @@ fun ButtonRemapPanel(
                             item(key = "capture") {
                                 val req = if (focusIndex++ == 0) Modifier.focusRequester(first) else Modifier
                                 RemapRow(
-                                    title = "+ Ghi nhận nút từ điều khiển",
-                                    subtitle = "Nhấn trực tiếp nút Netflix, Prime Video...",
+                                    title = "+ Capture button from remote",
+                                    subtitle = "Press Netflix, Prime Video, or any remote button...",
                                     onClick = {
                                         step = RemapStep.Capturing
                                         RemoteButtonService.startCapture { code ->
@@ -150,9 +150,9 @@ fun ButtonRemapPanel(
                         itemsIndexed(slots, key = { _, slot -> "slot:${slot.first}" }) { _, (code, label, targetPkg) ->
                             val req = if (focusIndex++ == 0) Modifier.focusRequester(first) else Modifier
                             val sub = if (targetPkg != null) {
-                                "Mở: ${appLabels[targetPkg] ?: targetPkg}  ·  #$code"
+                                "Open: ${appLabels[targetPkg] ?: targetPkg}  ·  #$code"
                             } else {
-                                "Mặc định  ·  #$code"
+                                "Default  ·  #$code"
                             }
                             RemapRow(
                                 title = label,
@@ -166,9 +166,9 @@ fun ButtonRemapPanel(
 
                 RemapStep.Capturing -> {
                     Column(Modifier.padding(start = 126.dp, top = 124.dp).width(360.dp)) {
-                        Text("Đang chờ nhấn nút...", fontSize = 26.sp, lineHeight = 32.sp, color = HomeColors.TextPrimary)
+                        Text("Waiting for button press...", fontSize = 26.sp, lineHeight = 32.sp, color = HomeColors.TextPrimary)
                         Text(
-                            "Hãy nhấn nút Netflix, Prime Video hoặc bất kỳ nút nào bạn muốn gán trên điều khiển.\n\nNhấn Back để hủy.",
+                            "Press Netflix, Prime Video, or any button you want to remap on your remote.\n\nPress Back to cancel.",
                             modifier = Modifier.padding(top = 14.dp),
                             fontSize = 14.sp,
                             lineHeight = 20.sp,
@@ -180,7 +180,7 @@ fun ButtonRemapPanel(
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         PillButton(
-                            text = "Hủy ghi nhận",
+                            text = "Cancel capture",
                             onClick = {
                                 RemoteButtonService.cancelCapture()
                                 step = RemapStep.List
@@ -197,7 +197,7 @@ fun ButtonRemapPanel(
 
                 is RemapStep.PickApp -> {
                     Column(Modifier.padding(start = 126.dp, top = 124.dp).width(350.dp)) {
-                        Text("Chọn ứng dụng để mở", fontSize = 26.sp, lineHeight = 32.sp, color = HomeColors.TextPrimary)
+                        Text("Choose app to open", fontSize = 26.sp, lineHeight = 32.sp, color = HomeColors.TextPrimary)
                         Text(
                             RemoteButtonService.keyDisplayName(current.keyCode),
                             modifier = Modifier.padding(top = 12.dp),
@@ -205,7 +205,7 @@ fun ButtonRemapPanel(
                             color = HomeColors.TextPrimary,
                         )
                         Text(
-                            "Chọn ứng dụng sẽ mở khi bấm nút này từ bất kỳ màn hình nào trên TV.",
+                            "Choose the app that will open when you press this button from anywhere on your TV.",
                             modifier = Modifier.padding(top = 8.dp),
                             fontSize = 14.sp,
                             lineHeight = 20.sp,
@@ -223,8 +223,8 @@ fun ButtonRemapPanel(
                             item(key = "clear") {
                                 val req = if (focusIndex++ == 0) Modifier.focusRequester(first) else Modifier
                                 RemapRow(
-                                    title = "Khôi phục mặc định",
-                                    subtitle = "Bỏ gán nút này",
+                                    title = "Restore default",
+                                    subtitle = "Clear this button mapping",
                                     onClick = {
                                         onRemove(current.keyCode)
                                         step = RemapStep.List
@@ -237,7 +237,7 @@ fun ButtonRemapPanel(
                             val req = if (focusIndex++ == 0) Modifier.focusRequester(first) else Modifier
                             RemapRow(
                                 title = app.label,
-                                subtitle = if (app.packageName == currentTarget) "Đang chọn" else app.packageName,
+                                subtitle = if (app.packageName == currentTarget) "Selected" else app.packageName,
                                 onClick = {
                                     onAssign(current.keyCode, current.label, app.packageName)
                                     step = RemapStep.List

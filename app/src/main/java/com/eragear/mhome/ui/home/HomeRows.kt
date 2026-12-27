@@ -229,10 +229,10 @@ private fun HomeRowView(
     val bodyHeight = if (row.kind == RowKind.Apps) HomeLayout.AppIcon else HomeLayout.cardSize(row.kind, row.shape).height
     val revealHeight = if (row.kind == RowKind.Apps) HomeLayout.AppLabel else HomeLayout.Caption
     val title = when {
-        movingThis -> "${row.title}  ·  Nhấn ▲ ▼ để đổi chỗ, OK để xong"
+        movingThis -> "${row.title}  ·  Press ▲ ▼ to move, OK when done"
         row.kind != RowKind.Apps -> row.title
-        moving != null -> "Ứng dụng của bạn  ·  Nhấn ◀ ▶ để đổi chỗ, OK để xong"
-        picking -> "Ứng dụng của bạn  ·  Chọn ứng dụng muốn di chuyển"
+        moving != null -> "Your apps  ·  Press ◀ ▶ to move, OK when done"
+        picking -> "Your apps  ·  Choose an app to move"
         else -> row.title
     }
     Column(
@@ -312,8 +312,8 @@ private fun FooterRow(
     ) {
         row.items.forEachIndexed { index, item ->
             val label = when (item) {
-                HomeItem.CustomizeRows -> "Tùy chỉnh danh sách"
-                HomeItem.ButtonRemap -> "Gán nút điều khiển"
+                HomeItem.CustomizeRows -> "Customize rows"
+                HomeItem.ButtonRemap -> "Remap buttons"
                 else -> return@forEachIndexed
             }
             PillButton(
@@ -458,8 +458,8 @@ private fun LazyItemScope.AppsRowItem(
         ) {
             val label = when (item) {
                 is HomeItem.App -> item.app.label
-                HomeItem.Reorder -> "Sắp xếp lại"
-                HomeItem.AddApp -> "Thêm ứng dụng"
+                HomeItem.Reorder -> "Reorder"
+                HomeItem.AddApp -> "Add app"
                 else -> null
             }
             if (label != null) {
@@ -568,7 +568,7 @@ private fun BoxScope.ContinueArt(item: HomeItem.Continue, size: DpSize) {
             },
     ) {
         Text(
-            "TIẾP TỤC",
+            "RESUME",
             modifier = Modifier.align(Alignment.BottomStart).padding(start = 11.dp, bottom = 19.dp),
             style = ContinueLabelStyle,
             color = HomeColors.TextPrimary,

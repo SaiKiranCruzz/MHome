@@ -20,8 +20,8 @@ object ButtonRemapRules {
 
     /** Known Xiaomi/Google TV preset slots shown in the setup panel before capturing. */
     val Presets: List<Pair<Int, String>> = listOf(
-        KeyNetflix to "Nút Netflix (Xiaomi MiRC)",
-        KeyPrimeVideo to "Nút Prime Video (Xiaomi MiRC)",
+        KeyNetflix to "Netflix button (Xiaomi MiRC)",
+        KeyPrimeVideo to "Prime Video button (Xiaomi MiRC)",
     )
 
     /**
@@ -51,12 +51,12 @@ object ButtonRemapRules {
     fun isRemappable(keyCode: Int): Boolean = keyCode > 0 && keyCode !in ProtectedKeyCodes
 
     fun defaultLabel(keyCode: Int): String = when (keyCode) {
-        KeyNetflix, 265 -> "Nút Netflix"
-        KeyPrimeVideo, 249 -> "Nút Prime Video"
-        247 -> "Nút YouTube"
-        248 -> "Nút Google Play"
-        in 188..203 -> "Nút điều khiển #${keyCode - 187}"
-        else -> "Phím #$keyCode"
+        KeyNetflix, 265 -> "Netflix button"
+        KeyPrimeVideo, 249 -> "Prime Video button"
+        247 -> "YouTube button"
+        248 -> "Google Play button"
+        in 188..203 -> "Remote button #${keyCode - 187}"
+        else -> "Key #$keyCode"
     }
 
     fun upsert(

@@ -109,6 +109,8 @@ data class HomeContent(
     val rowOrder: List<String> = emptyList(),
     /** Rows the user hid ([HomeRow] keys). */
     val hiddenRows: Set<String> = emptySet(),
+    val showYouTubeContinue: Boolean = true,
+    val showYouTubeShortcuts: Boolean = true,
     val buttonMappings: List<ButtonMapping> = emptyList(),
     val buttonServiceEnabled: Boolean = false,
 ) {
@@ -119,19 +121,19 @@ data class HomeContent(
     fun label(packageName: String): String = appsByPackage[packageName]?.label ?: packageName
 
     private val youtubeShortcuts: List<HomeItem.Shortcut> =
-        if (YouTubeWatchRules.PackageName in appsByPackage) {
+        if (showYouTubeShortcuts && YouTubeWatchRules.PackageName in appsByPackage) {
             listOf(
                 HomeItem.Shortcut(
                     id = "yt-history",
-                    title = "Lịch sử YouTube",
-                    subtitle = "Xem tiếp từ mọi thiết bị",
+                    title = "YouTube history",
+                    subtitle = "Resume from any device",
                     packageName = YouTubeWatchRules.PackageName,
                     uri = YouTubeWatchRules.HistoryUrl,
                     icon = ShortcutIcon.History,
                 ),
                 HomeItem.Shortcut(
                     id = "yt-subs",
-                    title = "Kênh đã đăng ký",
+                    title = "Subscriptions",
                     subtitle = label(YouTubeWatchRules.PackageName),
                     packageName = YouTubeWatchRules.PackageName,
                     uri = YouTubeWatchRules.SubscriptionsUrl,
@@ -150,6 +152,11 @@ data class HomeContent(
         }
     }
 
+    val channelKeys: Set<String> get() = channelsByKey.keys
+
+    val allChannelsHidden: Boolean
+        get() = channelKeys.isNotEmpty() && channelKeys.all { it in hiddenRows }
+
     /**
      * Rows the user can move or hide, in their order, hidden ones included (the customize panel
      * lists them all). The default order is from docs/design/design-language.md: the first
@@ -161,7 +168,7 @@ data class HomeContent(
             channels.firstOrNull()?.let(::add)
             val continueItems = continueWatching.map { HomeItem.Continue(it) } + youtubeShortcuts
             if (continueItems.isNotEmpty()) {
-                add(HomeRow(ContinueKey, "Tiếp tục xem", RowKind.Cards, CardShape.Thumb, continueItems))
+                add(HomeRow(ContinueKey, "Continue watching", RowKind.Cards, CardShape.Thumb, continueItems))
             }
             addAll(channels.drop(1))
         }
@@ -187,17 +194,21 @@ data class HomeContent(
     val rows: List<HomeRow> = buildList {
         val visible = contentRows.filter { it.key !in hiddenRows }
         visible.firstOrNull()?.let { add(it.copy(kind = RowKind.Immersive)) }
-        add(
-            HomeRow(
-                key = AppsKey,
-                title = "Ứng dụng của bạn",
-                kind = RowKind.Apps,
-                shape = CardShape.Square,
-                items = apps.map { HomeItem.App(it) } + HomeItem.Reorder + HomeItem.AddApp,
-            ),
-        )
+        if (AppsKey !in hiddenRows) {
+            add(
+                HomeRow(
+                    key = AppsKey,
+                    title = "Your apps",
+                    kind = RowKind.Apps,
+                    shape = CardShape.Square,
+                    items = apps.map { HomeItem.App(it) } + HomeItem.Reorder + HomeItem.AddApp,
+                ),
+            )
+        }
         addAll(visible.drop(1))
-        if (contentRows.isNotEmpty()) add(HomeRow(FooterKey, "", RowKind.Footer, CardShape.Thumb, listOf(HomeItem.CustomizeRows, HomeItem.ButtonRemap)))
+        if (contentRows.isNotEmpty() || AppsKey in hiddenRows) {
+            add(HomeRow(FooterKey, "", RowKind.Footer, CardShape.Thumb, listOf(HomeItem.CustomizeRows, HomeItem.ButtonRemap)))
+        }
     }
 
     /**

@@ -53,7 +53,7 @@ fun AppsTab(
     ) {
         item(span = { GridItemSpan(Columns) }) {
             Text(
-                "Ứng dụng của bạn",
+                "Your apps",
                 modifier = Modifier.height(30.dp),
                 fontSize = 18.sp,
                 color = HomeColors.TextTertiary,

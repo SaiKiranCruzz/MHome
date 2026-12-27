@@ -62,7 +62,7 @@ object YouTubeVideoResolver {
             instanceFollowRedirects = true
             useCaches = false
             setRequestProperty("User-Agent", UserAgent)
-            setRequestProperty("Accept-Language", "vi-VN,vi;q=0.9,en;q=0.8")
+            setRequestProperty("Accept-Language", "en-US,en;q=0.9")
             setRequestProperty("Accept", "text/html")
         }
         return try {

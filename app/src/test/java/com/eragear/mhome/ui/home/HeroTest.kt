@@ -20,26 +20,26 @@ class HeroTest {
 
     @Test
     fun `remaining time rounds to minutes and switches to hours`() {
-        assertEquals("Còn 25 phút", Format.remaining(19 * 60_000L, 44 * 60_000L))
-        assertEquals("Còn 1 giờ 6 phút", Format.remaining(52 * 60_000L, 118 * 60_000L))
-        assertEquals("Còn 2 giờ", Format.remaining(0, 120 * 60_000L))
-        assertEquals("Còn 1 phút", Format.remaining(100, 100))
+        assertEquals("25 min left", Format.remaining(19 * 60_000L, 44 * 60_000L))
+        assertEquals("1 hr 6 min left", Format.remaining(52 * 60_000L, 118 * 60_000L))
+        assertEquals("2 hr left", Format.remaining(0, 120 * 60_000L))
+        assertEquals("1 min left", Format.remaining(100, 100))
         assertNull(Format.remaining(10, 0))
     }
 
     @Test
     fun `meta is the type badge, short description parts and duration, without duplicates`() {
         assertEquals(
-            listOf("Phim bộ", "Tập 12/24", "2026", "FHD"),
-            Format.meta(1, "Tập 12/24 • 2026 • FHD • 2026", 0),
+            listOf("Series", "Ep 12/24", "2026", "FHD"),
+            Format.meta(1, "Ep 12/24 • 2026 • FHD • 2026", 0),
         )
-        assertEquals(listOf("Video", "Kênh A", "11:05"), Format.meta(4, "Kênh A", 11 * 60_000L + 5_000))
+        assertEquals(listOf("Video", "Channel A", "11:05"), Format.meta(4, "Channel A", 11 * 60_000L + 5_000))
     }
 
     @Test
     fun `a sentence in short description becomes the description, not chips`() {
-        val sentence = "Một nghệ nhân làm đèn hoa đăng ở phố cổ nhặt được bức thư từ ba mươi năm trước."
-        assertEquals(listOf("Phim lẻ"), Format.meta(0, sentence, 0))
+        val sentence = "A lantern maker in the old quarter finds a letter written thirty years ago."
+        assertEquals(listOf("Movie"), Format.meta(0, sentence, 0))
         assertEquals(sentence, Format.description(null, sentence))
         assertEquals("long", Format.description("long", sentence))
         assertNull(Format.description(null, "2026 • FHD"))
@@ -48,7 +48,7 @@ class HeroTest {
     @Test
     fun `program hero names the app and blurs poster art`() {
         val program = PreviewProgram(
-            id = 7, packageName = "app.films", channelId = 1, title = "Người Giữ Hải Đăng", type = 0,
+            id = 7, packageName = "app.films", channelId = 1, title = "The Lighthouse Keeper", type = 0,
             shortDescription = "2025 • FHD", art = Artwork(posterUri = "poster", posterAspectRatio = 5),
         )
 
@@ -56,8 +56,8 @@ class HeroTest {
 
         assertEquals("p:7", hero.key)
         assertEquals("Films", hero.provider)
-        assertEquals(listOf("Phim lẻ", "2025", "FHD"), hero.meta)
-        assertEquals("Xem trên Films", hero.cta)
+        assertEquals(listOf("Movie", "2025", "FHD"), hero.meta)
+        assertEquals("Watch on Films", hero.cta)
         assertEquals(Backdrop.Soft("poster", CardShape.Poster), hero.backdrop)
     }
 
@@ -65,8 +65,8 @@ class HeroTest {
     fun `with nothing published the hero explains where content comes from`() {
         val hero = Hero.welcome()
 
-        assertEquals("MHome", hero.provider)
-        assertEquals("Thêm ứng dụng", hero.cta)
+        assertEquals("Home", hero.provider)
+        assertEquals("Add apps", hero.cta)
         assertEquals(Backdrop.Ambient, hero.backdrop)
     }
 
@@ -75,16 +75,16 @@ class HeroTest {
         val p = WatchNextProgram(
             id = 4,
             packageName = "shows",
-            title = "Dược Sư Tự Sự",
-            episodeTitle = "Tập 11",
+            title = "The Apothecary Diaries",
+            episodeTitle = "Ep 11",
             positionMs = 19 * 60_000L,
             durationMs = 44 * 60_000L,
             art = Artwork(posterUri = "https://x/p.jpg", posterAspectRatio = 5),
         )
         val model = Hero.watchNext(p, "Studio")
         assertEquals("wn:4", model.key)
-        assertEquals(listOf("Tập 11", "Còn 25 phút"), model.meta)
-        assertEquals("Xem tiếp trên Studio", model.cta)
+        assertEquals(listOf("Ep 11", "25 min left"), model.meta)
+        assertEquals("Resume on Studio", model.cta)
         assertEquals(Backdrop.Soft("https://x/p.jpg", CardShape.Poster), model.backdrop)
     }
 }
